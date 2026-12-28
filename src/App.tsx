@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Config from './Config'
 import { emptyLibrary, parseLibrary, saveLibrary, STORAGE_KEY, type Library } from './data'
+import Play from './Play'
+import { buildQrText, parseSongUrl, type ParsedSongUrl } from './songUrl'
 
 const screens = ['Play', 'Config', 'Print'] as const
 type Screen = (typeof screens)[number]
@@ -24,6 +26,7 @@ export default function App() {
   })
   const [library, setLibrary] = useState(storage.library)
   const [saveError, setSaveError] = useState('')
+  const [playing, setPlaying] = useState<ParsedSongUrl | null>(null)
 
   function save(next: Library): boolean {
     try {
@@ -38,7 +41,11 @@ export default function App() {
   }
 
   useEffect(() => {
-    const update = () => setScreen(currentScreen())
+    const update = () => {
+      const next = currentScreen()
+      setScreen(next)
+      if (next !== 'Play') setPlaying(null)
+    }
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
@@ -53,8 +60,17 @@ export default function App() {
         <h2>{screen}</h2>
         {(storage.error || saveError) && <p role="alert">{storage.error || saveError}</p>}
         {storage.error && storage.raw !== null && <a className="button" download="scene-ster-recovery.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(storage.raw)}`}>Download saved data for recovery</a>}
-        {screen === 'Play' && <p>Game master only: keep the screen hidden.</p>}
-        {screen === 'Config' && !storage.error && <Config library={library} save={save} />}
+        {screen === 'Play' && <Play song={playing} setSong={setPlaying} />}
+        {screen === 'Config' && !storage.error && <Config library={library} save={save} testSong={song => {
+          try {
+            const parsed = parseSongUrl(buildQrText(song))
+            if (!parsed.ok) throw new Error(parsed.error)
+            setPlaying(parsed.value)
+            window.location.hash = '#play'
+          } catch (cause) {
+            setSaveError(`Cannot play this song: ${cause instanceof Error ? cause.message : String(cause)}`)
+          }
+        }} />}
         {screen === 'Print' && <><p>Card printing will be added in a later step.</p>{(() => { const id = new URLSearchParams(window.location.hash.split('?')[1]).get('game'); const game = library.games.find(item => item.id === id); return game ? <p>Selected game: {game.name}</p> : null })()}</>}
       </main>
     </div>

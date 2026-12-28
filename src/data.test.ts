@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collisions, emptyLibrary, extractBandcampId, gameBackup, makeSong, mergeLibrary, parseLibrary, parseSongsCsv, songsCsv, type Library } from './data'
+import { collisions, emptyLibrary, extractBandcampId, gameBackup, makeSong, mergeLibrary, parseLibrary, parseSongsCsv, saveLibrary, songsCsv, type Library } from './data'
 
 const song = makeSong({ url: 'https://youtu.be/abc?x=1', artist: 'Artist', title: 'Title', year: '1999' }, 'song-1')
 const library: Library = { version: 1, songs: [song], games: [{ id: 'game-1', name: 'Party', songIds: [song.id], updatedAt: '2026-01-01' }] }
@@ -25,5 +25,12 @@ describe('library data', () => {
     const result = parseSongsCsv('url,artist,title,year,bandcampId\nhttps://youtu.be/abc,A,T,2000,\nwrong,A,T,2001,')
     expect(result.songs).toHaveLength(1)
     expect(result.errors).toHaveLength(1)
+  })
+  it('surfaces storage write failures', () => {
+    const storage: Storage = {
+      length: 0, clear: () => {}, getItem: () => null, key: () => null, removeItem: () => {},
+      setItem: () => { throw new Error('Storage full') },
+    }
+    expect(() => saveLibrary(library, storage)).toThrow('Storage full')
   })
 })

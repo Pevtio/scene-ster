@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# scene-ster
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A mobile-first music timeline game for a game master. Songs and games stay in your
+browser's local storage; use Config's JSON export to back them up.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 22.12 or later:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## GitHub Pages
+
+The workflow tests and builds on pushes to `main`, then deploys using GitHub Actions.
+In repository Settings → Pages, select **GitHub Actions** as the build source. The
+workflow uses `/scene-ster/` as the Pages base path and hash navigation for reloads.
+If the repository is renamed, update the base path in `vite.config.ts`. GitHub Pages
+for private repositories requires an eligible GitHub plan. A published Pages site
+may be publicly accessible even if its source repository is private; do not put
+secrets in this client-side app.
+
+## Check on a phone
+
+Open the deployed HTTPS URL on the phone and allow camera access. Add a song in
+Config and tap Test, or scan a supported song URL encoded in a QR code from Play.
+Try scanning an invalid QR code, switching screens, and backgrounding the browser.
+YouTube and Bandcamp playback may need a tap, and Spotify opens via its link. Print
+is a placeholder at this stage; PDF generation is not implemented yet.

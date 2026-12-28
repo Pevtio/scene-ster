@@ -25,3 +25,6 @@ label input, label select, label textarea { margin-top: 6px; }
 .check input { width: 24px; min-height: 24px; margin: 0; }
 [role="alert"], .notice { color: #ffd2ad; }
 button[aria-pressed="true"] { background: #624478; }
+.camera { display: block; width: min(100%, 560px); max-height: 60vh; background: #000; margin: 16px 0; border-radius: 12px; }
+.player { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border: 0; margin-bottom: 12px; }
+.bandcamp-player { display: block; width: min(100%, 350px); height: 470px; border: 0; margin-bottom: 12px; }

@@ -30,3 +30,9 @@ summary { cursor: pointer; min-height: 48px; display: flex; align-items: center;
 details > .row { margin-bottom: 12px; }
 .camera { display: block; width: min(100%, 560px); max-height: 60vh; background: #000; margin: 16px 0; border-radius: 12px; }
 .player { display: block; width: 100%; max-width: 640px; height: auto; min-height: 200px; aspect-ratio: 16 / 9; border: 0; margin-bottom: 12px; }
+.countdown { display: grid; justify-items: center; gap: 4px; padding: 8px; margin-bottom: 16px; text-align: center; color: #fff; }
+.countdown-instruction { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.countdown-number { font-size: clamp(5rem, 24vw, 8rem); font-weight: 800; line-height: 1; }
+.countdown-arrow { width: 48px; height: 48px; animation: countdown-bounce 0.8s ease-in-out infinite alternate; }
+@keyframes countdown-bounce { from { transform: translateY(0); } to { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .countdown-arrow { animation: none; } }

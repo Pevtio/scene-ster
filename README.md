@@ -32,7 +32,7 @@ One person is the game master and does not play. They scan each card and keep
 the screen hidden. The other players place the song in their timeline by release
 year, then turn the card over to check. Previously printed cards still work.
 
-After scanning YouTube, put the phone face down during the two-second countdown.
+After scanning YouTube, put the phone face down during the three-second countdown.
 Then the reusable embedded player attempts playback. If playback hasn't
 started two seconds after loading, **Tap play** appears; use the player's play button or
 **Open in YouTube**. Spotify and Bandcamp open via their links.

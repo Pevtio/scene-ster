@@ -12,6 +12,7 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
   const ready = useRef(false)
   const attempt = useRef<Attempt | null>(null)
   const countdownTick = useRef<number | undefined>(undefined)
+  const countdownLastTick = useRef<number | undefined>(undefined)
   const countdownEnd = useRef<number | undefined>(undefined)
   const playbackTimer = useRef<number | undefined>(undefined)
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -23,6 +24,7 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
 
   function clearTimers() {
     window.clearTimeout(countdownTick.current)
+    window.clearTimeout(countdownLastTick.current)
     window.clearTimeout(countdownEnd.current)
     window.clearTimeout(playbackTimer.current)
   }
@@ -115,14 +117,17 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
       return
     }
     countdownTick.current = window.setTimeout(() => {
-      if (attempt.current === current) setCountdown(1)
+      if (attempt.current === current) setCountdown(2)
     }, 1000)
+    countdownLastTick.current = window.setTimeout(() => {
+      if (attempt.current === current) setCountdown(1)
+    }, 2000)
     countdownEnd.current = window.setTimeout(() => {
       if (attempt.current !== current || document.hidden) return
       current.countdownDone = true
       setCountdown(0)
       loadWhenReady()
-    }, 2000)
+    }, 3000)
     return () => {
       if (attempt.current === current) attempt.current = null
       clearTimers()
@@ -144,8 +149,14 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
   }, [])
 
   return <section className="panel" aria-label="Player">
+    {youtubeId && !cancelled && countdown !== 0 && <div className="countdown" role="status" aria-atomic="true">
+      <p className="countdown-instruction">Put the phone face down</p>
+      <span className="countdown-number">{countdown ?? 3}</span>
+      <svg className="countdown-arrow" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M24 5v33M11 26l13 13 13-13" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>}
     <div ref={host} />
-    {youtubeId && !cancelled && countdown !== 0 && <p role="status">Put the phone face down: {countdown ?? 2}</p>}
     {cancelled && <p role="status">Playback cancelled because the app was hidden. Scan the card again.</p>}
     {youtubeId && notice === youtubeId && <p role="status">Tap play</p>}
     {loadError && <p role="alert">{loadError}</p>}

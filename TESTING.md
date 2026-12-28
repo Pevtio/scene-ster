@@ -11,10 +11,12 @@ camera access. Check both screens at 360 px width for clipping and touch targets
   Verify both flip settings and back offsets. Print actual cards and check the backs.
 - Scan previously printed YouTube, Spotify, and Bandcamp cards, including a
   Bandcamp card with a legacy track ID. Spotify and Bandcamp must be links only.
-  Verify the face-down countdown lasts two seconds before YouTube loads and that
+  Verify the large 3, 2, 1 face-down countdown lasts three seconds before YouTube loads and that
   hiding the app or scanning again cancels it. Verify autoplay, the "Tap play" prompt after two seconds if blocked,
   manual play and its external fallback. Scan multiple YouTube cards and verify
   the same player remains visible and stops when Scan next card is tapped.
+- [ ] Enable reduced motion in the phone settings: the countdown remains visible
+  and the down arrow stays still.
 - Scan an unsupported QR, deny camera permission, background and return, and
   scan the next card. Confirm useful messages and that the camera stops.
 - Check Scan's own text does not reveal artist, song or year. The game master

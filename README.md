@@ -3,6 +3,33 @@
 A mobile-first music timeline game for a game master. Songs and games stay in your
 browser's local storage; use Config's JSON export to back them up.
 
+## Song metadata
+
+When adding a song, use **Look up song and year** or paste a Bandcamp embed code
+and extract its text. For CSV import, a `url` column is enough; incomplete rows
+are queued for lookup and can be completed manually. Provided values are never
+overwritten. Review the suggestions, pick a MusicBrainz match, and confirm the
+fields; unconfirmed status is preserved in JSON and CSV backups. Complete any
+remaining rows before importing. You can turn online lookups off in Config and
+always enter everything manually.
+
+The browser contacts YouTube oEmbed for YouTube metadata and MusicBrainz for
+Spotify URL relationships and recording years. No Spotify service, API key,
+backend, or third-party proxy is used. MusicBrainz requests are cached for the
+current session, coordinated between tabs using Web Locks, spaced at least one
+second apart, and retried with backoff on 429/503. A browser without Web Locks
+cannot make MusicBrainz requests and must use manual entry. The rate limit cannot
+coordinate other applications or devices sharing your IP address. Lookups can
+fail or have no matches; suggested dates and metadata need checking.
+
+MusicBrainz asks applications to identify themselves in the User-Agent header
+with contact information. Browser JavaScript cannot reliably set that header, so
+these direct browser requests do **not** fully meet MusicBrainz's identification
+rule. Disable lookups if this limitation is unacceptable. See
+[MusicBrainz's rate-limiting policy](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting).
+YouTube lookups may be blocked by browser or network policy; the app reports this
+and does not use a proxy.
+
 ## Run locally
 
 Use Node.js 22.12 or later:
@@ -29,5 +56,20 @@ secrets in this client-side app.
 Open the deployed HTTPS URL on the phone and allow camera access. Add a song in
 Config and tap Test, or scan a supported song URL encoded in a QR code from Play.
 Try scanning an invalid QR code, switching screens, and backgrounding the browser.
-YouTube and Bandcamp playback may need a tap, and Spotify opens via its link. Print
-is a placeholder at this stage; PDF generation is not implemented yet.
+YouTube and Bandcamp playback may need a tap, and Spotify opens via its link.
+
+## Print cards
+
+Select a game in Print and download its PDF. Print on **A4, double-sided,
+long-edge flipping, 100% / actual size** (disable fit-to-page). For printers
+using short-edge flipping, select that setting both in Print and the printer
+dialog. Download the one-sheet alignment test first: its numbered backs should
+line up with their corresponding front positions. Use the horizontal and
+vertical back offsets to correct misalignment; positive values move right and up
+on the back page. Each sheet has 12 cards with cut lines; pages alternate fronts
+and backs. Check unconfirmed song details before printing.
+
+Cards embed Noto Sans; if a character is not supported or a name cannot fit,
+PDF generation reports the problem rather than silently dropping content. Edit
+the song and try again. The bundled font is distributed under the
+[SIL Open Font License](src/assets/NotoSans-OFL.txt).

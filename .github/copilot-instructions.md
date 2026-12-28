@@ -38,6 +38,17 @@ Reject music.youtube.com. Bandcamp custom domains are not supported.
 - Spotify: a real link the user taps, opening Spotify. No Spotify API, SDK or embed,
   because Spotify's developer policy forbids games.
 
+## Metadata lookups
+- When adding or importing songs, optional browser-only lookups may use YouTube's public
+  oEmbed endpoint and MusicBrainz's public API; no API keys, backend, Spotify service,
+  or third-party proxy. YouTube responses are metadata only; never render returned HTML.
+- MusicBrainz requests must be cached and coordinated across tabs at no more than one
+  request per second, with backoff on 429/503. Browsers cannot set the required
+  identifying User-Agent; document this limitation. Allow disabling online lookups.
+- Never overwrite user-entered values. Keep auto-filled fields marked for explicit
+  confirmation through storage and backup. Before PDF generation, warn
+  about unconfirmed songs.
+
 ## UX
 - Portrait phones first (360 px wide), one-handed, touch targets at least 48 px.
 - Config must also work well on a computer screen.

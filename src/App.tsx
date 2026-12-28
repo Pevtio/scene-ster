@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Config from './Config'
 import { emptyLibrary, parseLibrary, saveLibrary, STORAGE_KEY, type Library } from './data'
 import Play from './Play'
+import Print from './Print'
 import { buildQrText, parseSongUrl, type ParsedSongUrl } from './songUrl'
 
 const screens = ['Play', 'Config', 'Print'] as const
@@ -71,7 +72,7 @@ export default function App() {
             setSaveError(`Cannot play this song: ${cause instanceof Error ? cause.message : String(cause)}`)
           }
         }} />}
-        {screen === 'Print' && <><p>Card printing will be added in a later step.</p>{(() => { const id = new URLSearchParams(window.location.hash.split('?')[1]).get('game'); const game = library.games.find(item => item.id === id); return game ? <p>Selected game: {game.name}</p> : null })()}</>}
+        {screen === 'Print' && <Print library={library} />}
       </main>
     </div>
   )

@@ -26,6 +26,15 @@ describe('library data', () => {
     expect(result.songs).toHaveLength(1)
     expect(result.errors).toHaveLength(1)
   })
+  it('preserves review status in backups and accepts URL-only CSV rows', () => {
+    const unconfirmed = { ...song, review: ['artist', 'year'] as const }
+    const stored = { ...unconfirmed, review: [...unconfirmed.review] }
+    expect(parseLibrary(JSON.stringify({ ...library, songs: [stored] })).songs[0].review).toEqual(['artist', 'year'])
+    expect(parseSongsCsv(songsCsv([stored])).songs[0].review).toEqual(['artist', 'year'])
+    const result = parseSongsCsv('url\nhttps://youtu.be/abc\nhttps://open.spotify.com/track/123')
+    expect(result.pending).toHaveLength(2)
+    expect(result.errors).toEqual([])
+  })
   it('surfaces storage write failures', () => {
     const storage: Storage = {
       length: 0, clear: () => {}, getItem: () => null, key: () => null, removeItem: () => {},

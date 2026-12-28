@@ -1,10 +1,11 @@
 import Papa from 'papaparse'
 import { parseSongUrl, type Source } from './songUrl'
 
-export type Song = { id: string; url: string; source: Source; artist: string; title: string; year: number; bandcampId?: string }
+export type ReviewField = 'url' | 'artist' | 'title' | 'year' | 'bandcampId'
+export type Song = { id: string; url: string; source: Source; artist: string; title: string; year: number; bandcampId?: string; review?: ReviewField[] }
 export type Game = { id: string; name: string; songIds: string[]; updatedAt: string }
 export type Library = { version: 1; songs: Song[]; games: Game[] }
-export type SongInput = { url: string; artist: string; title: string; year: string; bandcampId?: string }
+export type SongInput = { url: string; artist: string; title: string; year: string; bandcampId?: string; review?: ReviewField[] }
 export const STORAGE_KEY = 'scene-ster-library-v1'
 export const emptyLibrary = (): Library => ({ version: 1, songs: [], games: [] })
 
@@ -17,7 +18,8 @@ export function makeSong(input: SongInput, id: string = crypto.randomUUID()): So
   if (!/^\d{4}$/.test(input.year)) throw new Error('Year must have exactly four digits.')
   const bandcampId = input.bandcampId?.trim() || parsed.value.bandcampId
   if (bandcampId && (parsed.value.source !== 'bandcamp' || !/^\d+$/.test(bandcampId))) throw new Error('Bandcamp track ID must contain digits only and be used with a Bandcamp link.')
-  return { id, url: parsed.value.canonicalUrl, source: parsed.value.source, artist, title, year: Number(input.year), ...(bandcampId ? { bandcampId } : {}) }
+  const review = input.review?.filter(field => field !== 'bandcampId' || bandcampId)
+  return { id, url: parsed.value.canonicalUrl, source: parsed.value.source, artist, title, year: Number(input.year), ...(bandcampId ? { bandcampId } : {}), ...(review?.length ? { review: [...new Set(review)] } : {}) }
 }
 
 export function extractBandcampId(embed: string): string {
@@ -35,7 +37,8 @@ export function parseLibrary(raw: string): Library {
   if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 1 || !('songs' in data) || !Array.isArray(data.songs) || !('games' in data) || !Array.isArray(data.games)) throw new Error('Invalid scene-ster backup format.')
   const songs = data.songs.map((item: unknown) => {
     if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' || !item.id || !('url' in item) || typeof item.url !== 'string' || !('artist' in item) || typeof item.artist !== 'string' || !('title' in item) || typeof item.title !== 'string' || !('year' in item) || typeof item.year !== 'number' || !('source' in item) || typeof item.source !== 'string' || ('bandcampId' in item && typeof item.bandcampId !== 'string')) throw new Error('Invalid song in backup.')
-    const song = makeSong({ url: item.url, artist: item.artist, title: item.title, year: String(item.year).padStart(4, '0'), bandcampId: 'bandcampId' in item && typeof item.bandcampId === 'string' ? item.bandcampId : undefined }, item.id)
+    if ('review' in item && (!Array.isArray(item.review) || item.review.some((field: unknown) => !['url', 'artist', 'title', 'year', 'bandcampId'].includes(String(field))))) throw new Error('Invalid song review status in backup.')
+    const song = makeSong({ url: item.url, artist: item.artist, title: item.title, year: String(item.year).padStart(4, '0'), bandcampId: 'bandcampId' in item && typeof item.bandcampId === 'string' ? item.bandcampId : undefined, review: 'review' in item ? item.review as ReviewField[] : undefined }, item.id)
     if (song.source !== item.source) throw new Error('Song source does not match its URL.')
     return song
   })
@@ -69,18 +72,27 @@ export function collisions(current: Library, incoming: Library): string[] {
 }
 
 export function songsCsv(songs: Song[]): string {
-  return Papa.unparse(songs.map(({ url, artist, title, year, bandcampId }) => ({ url, artist, title, year: String(year).padStart(4, '0'), bandcampId: bandcampId ?? '' })), { columns: ['url', 'artist', 'title', 'year', 'bandcampId'] })
+  return Papa.unparse(songs.map(({ url, artist, title, year, bandcampId, review }) => ({ url, artist, title, year: String(year).padStart(4, '0'), bandcampId: bandcampId ?? '', review: review?.join('|') ?? '' })), { columns: ['url', 'artist', 'title', 'year', 'bandcampId', 'review'] })
 }
 
-export function parseSongsCsv(text: string): { songs: Song[]; errors: string[] } {
-  const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: 'greedy' })
+export function parseSongsCsv(text: string): { songs: Song[]; pending: { row: number; input: SongInput }[]; errors: string[] } {
+  const parsed = Papa.parse<Record<string, string>>(text, { header: true, delimiter: ',', skipEmptyLines: 'greedy' })
   const errors = parsed.errors.map(error => `Row ${(error.row ?? 0) + 2}: ${error.message}`)
-  if (!['url', 'artist', 'title', 'year'].every(field => parsed.meta.fields?.includes(field))) return { songs: [], errors: [...errors, 'CSV must have url, artist, title and year columns.'] }
+  if (!parsed.meta.fields?.includes('url')) return { songs: [], pending: [], errors: [...errors, 'CSV must have a url column.'] }
   const songs: Song[] = []
+  const pending: { row: number; input: SongInput }[] = []
   parsed.data.forEach((row, index) => {
     if (parsed.errors.some(error => error.row === index)) return
-    try { songs.push(makeSong({ url: row.url ?? '', artist: row.artist ?? '', title: row.title ?? '', year: row.year ?? '', bandcampId: row.bandcampId })) }
+    try {
+      const review = row.review ? row.review.split('|') : []
+      if (review.some(field => !['url', 'artist', 'title', 'year', 'bandcampId'].includes(field))) throw new Error('Invalid review status.')
+      const input: SongInput = { url: row.url ?? '', artist: row.artist ?? '', title: row.title ?? '', year: row.year ?? '', bandcampId: row.bandcampId, review: review as ReviewField[] }
+      const parsedUrl = parseSongUrl(input.url)
+      if (!parsedUrl.ok) throw new Error(parsedUrl.error)
+      if (!input.artist.trim() || !input.title.trim() || !input.year.trim()) pending.push({ row: index + 2, input })
+      else songs.push(makeSong(input))
+    }
     catch (error) { errors.push(`Row ${index + 2}: ${error instanceof Error ? error.message : String(error)}`) }
   })
-  return { songs, errors }
+  return { songs, pending, errors }
 }

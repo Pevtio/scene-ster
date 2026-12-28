@@ -34,14 +34,14 @@ export default function Print({ songs, valid }: { songs: Song[]; valid: boolean 
   return <section className="panel">
     <p>{songs.length} songs · {Math.ceil(songs.length / 12)} sheets</p>
     <button disabled={busy || !valid || !songs.length} onClick={() => void download(false)}>{busy ? 'Creating PDF…' : 'Download PDF'}</button>
-    <details><summary>Print settings and alignment test</summary>
+    <details><summary>Print settings and alignment test</summary><div className="stack">
       <label>Double-sided flip<select value={flip} onChange={event => setFlip(event.target.value === 'short' ? 'short' : 'long')}><option value="long">Long edge</option><option value="short">Short edge</option></select></label>
       <div className="row">
         <label>Back horizontal offset (mm; positive moves right)<input type="number" step="0.1" min="-15" max="15" value={offsetX} onChange={event => setOffsetX(event.target.value)} /></label>
         <label>Back vertical offset (mm; positive moves up)<input type="number" step="0.1" min="-28.5" max="28.5" value={offsetY} onChange={event => setOffsetY(event.target.value)} /></label>
       </div>
       <p>Print on A4, double-sided, {flip === 'long' ? 'long edge' : 'short edge'}, at 100% / actual size. Print the alignment test first and adjust the back offsets if needed.</p>
-      <button className="secondary" disabled={busy} onClick={() => void download(true)}>Download one-sheet alignment test</button>
+      <button className="secondary" disabled={busy} onClick={() => void download(true)}>Download one-sheet alignment test</button></div>
     </details>
     {error && <p role="alert">{error}</p>}
   </section>

@@ -1,7 +1,7 @@
 # scene-ster
 
-Mobile-first music timeline game. The game master does not play, scans cards and
-hides the screen. Players place songs by year and turn cards over to check.
+Mobile-first music timeline game. Players scan their own cards and keep the
+screen hidden, then place songs by year and turn cards over to check.
 
 ## Architecture
 
@@ -34,6 +34,9 @@ hides the screen. Players place songs by year and turn cards over to check.
 - Keep wake lock during scanning or playback where supported; release on exit.
 - GitHub Pages requires HTTPS for camera access. The app is a normal online
   website, not a PWA. Maintain 360 px phone usability and 48 px touch targets.
+- Use an 8/16/24 px spacing scale, at least 16 px around content and between
+  boxes, and at least 12 px between button shadows. Respect safe-area insets,
+  wrap long text, and check layouts at 320, 360, 390, 430 px and desktop widths.
 - Use bundled Press Start 2P (Latin and Latin-ext) for headings, buttons and
   countdown, and a readable system font for long text and errors. Keep the Noto
   Sans PDF font. Use yellow arcade-style primary buttons and outlined secondary

@@ -29,9 +29,9 @@ The website's arcade font is bundled separately; it does not change the PDF font
 
 ## Scan and play
 
-One person is the game master and does not play. They scan each card and keep
-the screen hidden. The other players place the song in their timeline by release
-year, then turn the card over to check. Previously printed cards still work.
+Players scan their own cards and keep the screen hidden. Place each song in
+your timeline by release year, then turn the card over to check. Previously
+printed cards still work.
 
 After scanning YouTube, put the phone face down during the three-second countdown.
 Then the reusable embedded player attempts playback. If playback hasn't

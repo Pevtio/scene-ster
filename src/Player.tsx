@@ -156,7 +156,7 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
         <path d="M24 5v33M11 26l13 13 13-13" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>}
-    <div ref={host} />
+    <div className="player-host" ref={host} />
     {cancelled && <p role="status">Playback cancelled because the app was hidden. Scan the card again.</p>}
     {youtubeId && notice === youtubeId && <p role="status">Tap play</p>}
     {loadError && <p role="alert">{loadError}</p>}

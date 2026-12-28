@@ -1,7 +1,8 @@
 # Phone and printer checks
 
 On iPhone Safari and Android Chrome, open the deployed HTTPS website and allow
-camera access. Check both screens at 360 px width for clipping and touch targets.
+camera access. Check both screens at 320, 360, 390 and 430 px, and on desktop,
+for clipping, spacing, safe areas and touch targets.
 
 - Download the template, fill in supported links and valid details, then import.
   Check errors for missing fields, invalid URLs, duplicate URLs and future years;
@@ -19,6 +20,6 @@ camera access. Check both screens at 360 px width for clipping and touch targets
   and the down arrow stays still.
 - Scan an unsupported QR, deny camera permission, background and return, and
   scan the next card. Confirm useful messages and that the camera stops.
-- Check Scan's own text does not reveal artist, song or year. The game master
-  should hide the screen because external players may display metadata.
+- Check Scan's own text does not reveal artist, song or year. Players should
+  hide the screen because external players may display metadata.
 - Test wake lock where supported. The site and playback require internet access.

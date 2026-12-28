@@ -41,7 +41,7 @@ export default function App() {
     </nav>
     <main>
       {storageError && <p role="alert">{storageError}</p>}
-      <div hidden={screen !== 'Cards'}><h2>Cards</h2><CardsScreen /></div>
+      <div className="screen" hidden={screen !== 'Cards'}><h2>Cards</h2><CardsScreen /></div>
       {screen === 'Scan' && <><h2>Scan</h2><Play song={playing} setSong={setPlaying} /></>}
       <section className="guide" aria-label="Quick guide">
         <ol>
@@ -55,7 +55,6 @@ export default function App() {
           <li>Guess timeline</li>
         </ol>
       </section>
-      <details><summary>How to play</summary><p>One person is the game master and does not play. They scan each card and keep the screen hidden. The other players place the song in their timeline by release year, then turn the card over to check.</p></details>
     </main>
   </div>
 }

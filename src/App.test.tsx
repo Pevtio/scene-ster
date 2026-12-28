@@ -17,6 +17,7 @@ test('navigates between Cards and Scan, accepting old bookmarks', () => {
 test('shows the eight-step guide in order', () => {
   render(<App />)
   const guide = screen.getByRole('region', { name: 'Quick guide' })
+  expect(screen.queryByText('How to play')).toBeNull()
   expect(Array.from(guide.querySelectorAll('li'), item => item.textContent)).toEqual([
     'Get template', 'List songs', 'Fill data', 'Import', 'Print cards', 'Scan', 'Phone down', 'Guess timeline',
   ])

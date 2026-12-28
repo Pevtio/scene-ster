@@ -55,12 +55,12 @@ export default function Play({ song, setSong }: { song: ParsedSongUrl | null; se
     setMessage('')
     setScanning(true)
   }
-  return <>
-    <p>Game master only: keep the screen hidden.</p>
+  return <div className="stack">
+    <p>Scan your card and keep the screen hidden.</p>
     {scanning && <video ref={video} className="camera" muted playsInline aria-label="Camera preview" />}
     {message && <p role="status">{message}</p>}
     {wakeMessage && <p role="status">{wakeMessage}</p>}
     {playerStarted && <Player ref={player} song={song} />}
     {scanning ? <button className="secondary" onClick={() => setScanning(false)}>Stop camera</button> : <button onClick={scan}>{song ? 'Scan next card' : 'Scan card'}</button>}
-  </>
+  </div>
 }

@@ -16,6 +16,7 @@ export default function CardsScreen() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const importId = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   async function template() {
     try {
@@ -42,17 +43,18 @@ export default function CardsScreen() {
     }
   }
 
-  return <>
+  return <div className="stack">
     <p>Download the template, fill in each song, then import it. Imported songs stay in memory only and are lost on reload.</p>
     <button onClick={() => void template()}>Download template</button>
-    <label>Import .xlsx<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => {
+    <button type="button" onClick={() => fileInput.current?.click()}>Import songs (xlsx)</button>
+    <input ref={fileInput} hidden aria-label="Song spreadsheet" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => {
       const file = event.target.files?.[0]
       if (file) void importFile(file)
       event.target.value = ''
-    }} /></label>
+    }} />
     {busy && <p role="status">Reading spreadsheet…</p>}
     {message && <p role="alert">{message}</p>}
-    {result.errors.length > 0 && <div role="alert"><p>Fix these errors in the spreadsheet and import it again:</p><ul>{result.errors.map((error, index) => <li key={index}>{error}</li>)}</ul></div>}
+    {result.errors.length > 0 && <div className="error-list" role="alert"><p>Fix these errors in the spreadsheet and import it again:</p><ul>{result.errors.map((error, index) => <li key={index}>{error}</li>)}</ul></div>}
     <Print songs={result.songs} valid={!busy && !message && result.errors.length === 0} />
-  </>
+  </div>
 }

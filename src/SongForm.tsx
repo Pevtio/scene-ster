@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { makeSong, type Library, type ReviewField, type Song, type SongInput } from './data'
+import { makeSong, type ReviewField, type Song, type SongInput } from './data'
 import { lookupSpotify, lookupYears, lookupYouTube, parseBandcampEmbed, type Metadata, type RecordingMatch } from './metadata'
 import { parseSongUrl } from './songUrl'
 
 const blank: SongInput = { url: '', artist: '', title: '', year: '', bandcampId: '' }
 type EditableField = Exclude<keyof SongInput, 'review'>
 
-export default function SongForm({ library, saveSong, initial, initialInput, cancel, lookupsEnabled }: {
-  library: Library; saveSong: (song: Song) => boolean; initial?: Song; initialInput?: SongInput; cancel?: () => void; lookupsEnabled: () => boolean
+export default function SongForm({ songs, saveSong, initial, initialInput, cancel, lookupsEnabled }: {
+  songs: Song[]; saveSong: (song: Song) => boolean; initial?: Song; initialInput?: SongInput; cancel?: () => void; lookupsEnabled: () => boolean
 }) {
   const [form, setForm] = useState<SongInput>(initial ? { ...initial, year: String(initial.year).padStart(4, '0') } : initialInput ?? blank)
   const formRef = useRef(form)
@@ -25,7 +25,7 @@ export default function SongForm({ library, saveSong, initial, initialInput, can
     return () => { alive.current = false; requestGeneration.current++ }
   }, [])
   const parsed = parseSongUrl(form.url)
-  const duplicate = parsed.ok && library.songs.find(song => song.id !== initial?.id && song.url === parsed.value.canonicalUrl)
+  const duplicate = parsed.ok && songs.find(song => song.id !== initial?.id && song.url === parsed.value.canonicalUrl)
   function change(next: SongInput) { formRef.current = next; setForm(next) }
   function update(field: EditableField, value: string) {
     dirty.current.add(field)
@@ -81,7 +81,7 @@ export default function SongForm({ library, saveSong, initial, initialInput, can
     event.preventDefault()
     try {
       const song = makeSong(formRef.current, initial?.id)
-      if (duplicate && !window.confirm(`This link is already in the library as ${duplicate.artist} — ${duplicate.title}. Save another copy?`)) return
+      if (duplicate && !window.confirm(`This link is already in this game as ${duplicate.artist} — ${duplicate.title}. Save another copy?`)) return
       if (saveSong(song)) { generation.current++; dirty.current.clear(); change(blank); setEmbed(''); setError(''); setStatus(''); setMatches([]); cancel?.() }
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
   }
@@ -102,7 +102,7 @@ export default function SongForm({ library, saveSong, initial, initialInput, can
         apply(details); setError(''); setStatus('Bandcamp details extracted. Please check suggested fields.')
       } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
     }}>Extract Bandcamp details</button>
-    {!initial && <button type="button" disabled={busy || !lookupsEnabled()} onClick={() => void lookup()}>{busy ? 'Looking up…' : 'Look up song and year'}</button>}
+    <button type="button" disabled={busy || !lookupsEnabled()} onClick={() => void lookup()}>{busy ? 'Looking up…' : 'Look up song and year'}</button>
     {matches.length > 0 && <fieldset><legend>MusicBrainz matches (earliest suggested)</legend>
       {matches.map(match => <button key={match.id} type="button" onClick={() => {
         if (dirty.current.has('year') || (formRef.current.year && !formRef.current.review?.includes('year'))) { setError('Year was entered manually; change it manually to use this match.'); return }
@@ -110,7 +110,7 @@ export default function SongForm({ library, saveSong, initial, initialInput, can
       }}>{match.date} · {match.artist} — {match.title}{match.disambiguation ? ` (${match.disambiguation})` : ''}</button>)}
     </fieldset>}
     {!!form.review?.length && <button type="button" onClick={() => change({ ...formRef.current, review: [] })}>Confirm checked fields</button>}
-    {duplicate && <p className="notice">This link is already in your library.</p>}
+    {duplicate && <p className="notice">This link is already in this game.</p>}
     {status && <p role="status">{status}</p>}
     {error && <p role="alert">{error}</p>}
     <div className="row"><button type="submit">{initial ? 'Save changes' : initialInput ? 'Complete row' : 'Add song'}</button>{cancel && <button type="button" onClick={cancel}>Cancel</button>}</div>

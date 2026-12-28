@@ -3,11 +3,12 @@ import { parseSongUrl, type Source } from './songUrl'
 
 export type ReviewField = 'url' | 'artist' | 'title' | 'year' | 'bandcampId'
 export type Song = { id: string; url: string; source: Source; artist: string; title: string; year: number; bandcampId?: string; review?: ReviewField[] }
-export type Game = { id: string; name: string; songIds: string[]; updatedAt: string }
-export type Library = { version: 1; songs: Song[]; games: Game[] }
+export type Game = { id: string; name: string; songs: Song[]; updatedAt: string }
+export type Library = { version: 2; games: Game[]; activeGameId: string | null }
 export type SongInput = { url: string; artist: string; title: string; year: string; bandcampId?: string; review?: ReviewField[] }
-export const STORAGE_KEY = 'scene-ster-library-v1'
-export const emptyLibrary = (): Library => ({ version: 1, songs: [], games: [] })
+export const LEGACY_STORAGE_KEY = 'scene-ster-library-v1'
+export const STORAGE_KEY = 'scene-ster-library-v2'
+export const emptyLibrary = (): Library => ({ version: 2, games: [], activeGameId: null })
 
 export function makeSong(input: SongInput, id: string = crypto.randomUUID()): Song {
   const parsed = parseSongUrl(input.url)
@@ -34,39 +35,51 @@ export function saveLibrary(library: Library, storage: Storage = localStorage): 
 
 export function parseLibrary(raw: string): Library {
   const data: unknown = JSON.parse(raw)
-  if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 1 || !('songs' in data) || !Array.isArray(data.songs) || !('games' in data) || !Array.isArray(data.games)) throw new Error('Invalid scene-ster backup format.')
-  const songs = data.songs.map((item: unknown) => {
+  if (!data || typeof data !== 'object' || !('version' in data) || (data.version !== 1 && data.version !== 2) || !('games' in data) || !Array.isArray(data.games)) throw new Error('Invalid scene-ster backup format.')
+  function parseSong(item: unknown): Song {
     if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' || !item.id || !('url' in item) || typeof item.url !== 'string' || !('artist' in item) || typeof item.artist !== 'string' || !('title' in item) || typeof item.title !== 'string' || !('year' in item) || typeof item.year !== 'number' || !('source' in item) || typeof item.source !== 'string' || ('bandcampId' in item && typeof item.bandcampId !== 'string')) throw new Error('Invalid song in backup.')
     if ('review' in item && (!Array.isArray(item.review) || item.review.some((field: unknown) => !['url', 'artist', 'title', 'year', 'bandcampId'].includes(String(field))))) throw new Error('Invalid song review status in backup.')
     const song = makeSong({ url: item.url, artist: item.artist, title: item.title, year: String(item.year).padStart(4, '0'), bandcampId: 'bandcampId' in item && typeof item.bandcampId === 'string' ? item.bandcampId : undefined, review: 'review' in item ? item.review as ReviewField[] : undefined }, item.id)
     if (song.source !== item.source) throw new Error('Song source does not match its URL.')
     return song
-  })
-  const ids = new Set(songs.map((song: Song) => song.id))
-  if (ids.size !== songs.length) throw new Error('Duplicate song IDs in backup.')
+  }
+  const legacySongs: Song[] = data.version === 1 && 'songs' in data && Array.isArray(data.songs) ? data.songs.map(parseSong) : []
+  if (data.version === 1 && (!('songs' in data) || !Array.isArray(data.songs))) throw new Error('Invalid songs in backup.')
+  const legacyMap = new Map(legacySongs.map(song => [song.id, song]))
+  if (legacyMap.size !== legacySongs.length) throw new Error('Duplicate song IDs in backup.')
+  const used = new Set<string>()
   const games: Game[] = data.games.map((item: unknown) => {
-    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' || !item.id || !('name' in item) || typeof item.name !== 'string' || !item.name.trim() || !('updatedAt' in item) || typeof item.updatedAt !== 'string' || !('songIds' in item) || !Array.isArray(item.songIds) || item.songIds.some((id: unknown) => typeof id !== 'string' || !ids.has(id)) || new Set(item.songIds).size !== item.songIds.length) throw new Error('Invalid game or missing song in backup.')
-    return { id: item.id, name: item.name, updatedAt: item.updatedAt, songIds: item.songIds }
+    if (!item || typeof item !== 'object' || !('id' in item) || typeof item.id !== 'string' || !item.id || !('name' in item) || typeof item.name !== 'string' || !item.name.trim() || !('updatedAt' in item) || typeof item.updatedAt !== 'string') throw new Error('Invalid game in backup.')
+    let songs: Song[]
+    if (data.version === 1) {
+      if (!('songIds' in item) || !Array.isArray(item.songIds) || item.songIds.some((id: unknown) => typeof id !== 'string' || !legacyMap.has(id)) || new Set(item.songIds).size !== item.songIds.length) throw new Error('Invalid game or missing song in backup.')
+      songs = item.songIds.map((id: string) => { used.add(id); return { ...legacyMap.get(id)! } })
+    } else {
+      if (!('songs' in item) || !Array.isArray(item.songs)) throw new Error('Invalid game songs in backup.')
+      songs = item.songs.map(parseSong)
+      if (new Set(songs.map(song => song.id)).size !== songs.length) throw new Error('Duplicate song IDs in game.')
+    }
+    return { id: item.id, name: item.name, updatedAt: item.updatedAt, songs }
   })
   if (new Set(games.map(game => game.id)).size !== games.length) throw new Error('Duplicate game IDs in backup.')
-  return { version: 1, songs, games }
+  const unsorted = legacySongs.filter(song => !used.has(song.id))
+  if (unsorted.length) games.push({ id: crypto.randomUUID(), name: 'Unsorted', songs: unsorted, updatedAt: new Date().toISOString() })
+  if (data.version === 2 && (!('activeGameId' in data) || (data.activeGameId !== null && (typeof data.activeGameId !== 'string' || !games.some(game => game.id === data.activeGameId))))) throw new Error('Invalid active game in backup.')
+  return { version: 2, games, activeGameId: data.version === 2 && 'activeGameId' in data && typeof data.activeGameId === 'string' ? data.activeGameId : null }
 }
 
-export function gameBackup(library: Library, game: Game): Library {
-  return { version: 1, games: [game], songs: library.songs.filter(song => game.songIds.includes(song.id)) }
+export function gameBackup(_library: Library, game: Game): Library {
+  return { version: 2, games: [game], activeGameId: game.id }
 }
 
 export function mergeLibrary(current: Library, incoming: Library): Library {
-  const songs = new Map(current.songs.map(song => [song.id, song]))
   const games = new Map(current.games.map(game => [game.id, game]))
-  incoming.songs.forEach(song => songs.set(song.id, song))
   incoming.games.forEach(game => games.set(game.id, game))
-  return { version: 1, songs: [...songs.values()], games: [...games.values()] }
+  return { version: 2, games: [...games.values()], activeGameId: current.activeGameId }
 }
 
 export function collisions(current: Library, incoming: Library): string[] {
   return [
-    ...incoming.songs.filter(song => current.songs.some(existing => existing.id === song.id)).map(song => `Song: ${song.artist} — ${song.title}`),
     ...incoming.games.filter(game => current.games.some(existing => existing.id === game.id)).map(game => `Game: ${game.name}`),
   ]
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { collisions, gameBackup, makeSong, mergeLibrary, parseLibrary, parseSongsCsv, songsCsv, type Library, type ReviewField, type SongInput } from './data'
+import { collisions, gameBackup, makeSong, mergeLibrary, parseLibrary, parseSongsCsv, songsCsv, type Game, type Library, type ReviewField, type Song, type SongInput } from './data'
 import { lookupSpotify, lookupYears, lookupYouTube, type RecordingMatch } from './metadata'
 import { parseSongUrl } from './songUrl'
 import SongForm from './SongForm'
@@ -14,10 +14,9 @@ function download(name: string, text: string, type: string) {
 }
 
 type Pending = { row: number; input: SongInput; message?: string; matches?: RecordingMatch[] }
-type Preview = { library: Library; pending: Pending[]; matches: Record<string, RecordingMatch[]>; errors: string[]; name: string }
+type Preview = { library: Library | null; songs: Song[]; pending: Pending[]; matches: Record<string, RecordingMatch[]>; errors: string[]; name: string }
 
-export default function Backup({ library, save, lookupsEnabled }: { library: Library; save: (next: Library) => boolean; lookupsEnabled: () => boolean }) {
-  const [gameId, setGameId] = useState('')
+export default function Backup({ library, game, save, lookupsEnabled }: { library: Library; game: Game; save: (next: Library) => boolean; lookupsEnabled: () => boolean }) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
@@ -25,7 +24,6 @@ export default function Backup({ library, save, lookupsEnabled }: { library: Lib
   const [editingRow, setEditingRow] = useState<number>()
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  const game = library.games.find(item => item.id === gameId)
 
   async function readFile(file: File) {
     setError('')
@@ -70,9 +68,9 @@ export default function Backup({ library, save, lookupsEnabled }: { library: Lib
             if (messages.length) result.errors.push(`Row ${item.row}: ${messages.join(' ')}`)
           } catch (cause) { pending.push({ row: item.row, input, matches, message: [...messages, cause instanceof Error ? cause.message : String(cause)].join(' ') }) }
         }
-        if (alive.current) setPreview({ library: { version: 1, songs, games: [] }, pending, matches: suggestions, errors: result.errors, name: file.name })
+        if (alive.current) setPreview({ library: null, songs, pending, matches: suggestions, errors: result.errors, name: file.name })
       } else {
-        setPreview({ library: parseLibrary(text), pending: [], matches: {}, errors: [], name: file.name })
+        setPreview({ library: parseLibrary(text), songs: [], pending: [], matches: {}, errors: [], name: file.name })
       }
     } catch (cause) {
       if (alive.current) setError(`Could not read import: ${cause instanceof Error ? cause.message : String(cause)}`)
@@ -82,40 +80,42 @@ export default function Backup({ library, save, lookupsEnabled }: { library: Lib
   }
   function applyImport() {
     if (!preview) return
-    const conflicts = collisions(library, preview.library)
-    if (conflicts.length && !window.confirm(`These existing items will be overwritten:\n${conflicts.join('\n')}\n\nContinue?`)) return
-    if (save(mergeLibrary(library, preview.library))) setPreview(null)
+    if (preview.library) {
+      const conflicts = collisions(library, preview.library)
+      if (conflicts.length && !window.confirm(`These existing items will be overwritten:\n${conflicts.join('\n')}\n\nContinue?`)) return
+      if (save(mergeLibrary(library, preview.library))) setPreview(null)
+    } else {
+      const updated = { ...game, songs: [...game.songs, ...preview.songs], updatedAt: new Date().toISOString() }
+      if (save({ ...library, games: library.games.map(item => item.id === game.id ? updated : item) })) setPreview(null)
+    }
   }
   return <section className="panel">
     <h3>Backup</h3>
     <div className="row">
       <button onClick={() => download('scene-ster.json', JSON.stringify(library, null, 2), 'application/json')}>Export all JSON</button>
-      <button onClick={() => download('scene-ster-songs.csv', songsCsv(library.songs), 'text/csv')}>Export songs CSV</button>
-    </div>
-    <div className="row">
-      <label>Game to export<select value={gameId} onChange={event => setGameId(event.target.value)}><option value="">Choose game</option>{library.games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <button disabled={!game} onClick={() => game && download('scene-ster-game.json', JSON.stringify(gameBackup(library, game), null, 2), 'application/json')}>Export game JSON</button>
+      <button onClick={() => download('scene-ster-songs.csv', songsCsv(game.songs), 'text/csv')}>Export game songs CSV</button>
+      <button onClick={() => download('scene-ster-game.json', JSON.stringify(gameBackup(library, game), null, 2), 'application/json')}>Export game JSON</button>
     </div>
     <label>Import JSON or CSV<input disabled={busy} type="file" accept=".json,.csv,application/json,text/csv" onChange={event => { const file = event.target.files?.[0]; if (file) void readFile(file); event.target.value = '' }} /></label>
     {progress && <p role="status">{progress}</p>}
     {error && <p role="alert">{error}</p>}
     {preview && <div>
       <h4>Preview: {preview.name}</h4>
-      <p>{preview.library.songs.length} songs and {preview.library.games.length} games ready to import.</p>
-      {preview.library.songs.map(song => <div key={song.id}><p>{song.artist} — {song.title} ({song.year}){song.review?.length ? ' — please check after import' : ''}</p>
-        {!!preview.matches[song.id]?.length && <fieldset><legend>MusicBrainz matches for {song.artist} — {song.title}</legend>{preview.matches[song.id].map(match => <button type="button" key={match.id} onClick={() => setPreview(current => current ? { ...current, library: { ...current.library, songs: current.library.songs.map(item => item.id === song.id ? { ...item, year: Number(match.date.slice(0, 4)), review: [...new Set([...(item.review ?? []), 'year' as const])] } : item) } } : current)}>{match.date} · {match.artist} — {match.title}{match.disambiguation ? ` (${match.disambiguation})` : ''}</button>)}</fieldset>}
+      <p>{preview.songs.length} songs for {game.name} and {preview.library?.games.length ?? 0} games ready to import.</p>
+      {preview.songs.map(song => <div key={song.id}><p>{song.artist} — {song.title} ({song.year}){song.review?.length ? ' — please check after import' : ''}</p>
+        {!!preview.matches[song.id]?.length && <fieldset><legend>MusicBrainz matches for {song.artist} — {song.title}</legend>{preview.matches[song.id].map(match => <button type="button" key={match.id} onClick={() => setPreview(current => current ? { ...current, songs: current.songs.map(item => item.id === song.id ? { ...item, year: Number(match.date.slice(0, 4)), review: [...new Set([...(item.review ?? []), 'year' as const])] } : item) } : current)}>{match.date} · {match.artist} — {match.title}{match.disambiguation ? ` (${match.disambiguation})` : ''}</button>)}</fieldset>}
       </div>)}
-      {preview.library.games.map(item => <p key={item.id}>Game: {item.name}</p>)}
+      {preview.library?.games.map(item => <p key={item.id}>Game: {item.name} ({item.songs.length} songs)</p>)}
       {preview.pending.map(item => <div key={item.row}><p>Row {item.row}: {item.input.url} — {item.message}</p>
         <button type="button" onClick={() => setEditingRow(item.row)}>Complete row</button>
-        {editingRow === item.row && <SongForm key={item.row} library={library} initialInput={item.input} lookupsEnabled={lookupsEnabled} cancel={() => setEditingRow(undefined)} saveSong={song => {
-          setPreview(current => current ? { ...current, pending: current.pending.filter(row => row.row !== item.row), library: { ...current.library, songs: [...current.library.songs, song] } } : current)
+        {editingRow === item.row && <SongForm key={item.row} songs={[...game.songs, ...preview.songs]} initialInput={item.input} lookupsEnabled={lookupsEnabled} cancel={() => setEditingRow(undefined)} saveSong={song => {
+          setPreview(current => current ? { ...current, pending: current.pending.filter(row => row.row !== item.row), songs: [...current.songs, song] } : current)
           setEditingRow(undefined)
           return true
         }} />}
       </div>)}
       {preview.errors.length > 0 && <><p>Failed rows:</p><ul>{preview.errors.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
-      <button disabled={!!preview.pending.length || (!preview.library.songs.length && !preview.library.games.length)} onClick={applyImport}>Import valid items</button>
+      <button disabled={!!preview.pending.length || (!preview.songs.length && !preview.library?.games.length)} onClick={applyImport}>Import valid items</button>
       <button onClick={() => setPreview(null)}>Cancel</button>
     </div>}
   </section>

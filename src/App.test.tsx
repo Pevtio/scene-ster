@@ -7,7 +7,7 @@ test('navigates and restores a screen from the URL', () => {
   window.location.hash = '#config'
   render(<App />)
   expect(screen.getByRole('heading', { name: 'Config' })).toBeTruthy()
-  window.location.hash = '#print'
+  window.location.hash = '#play'
   fireEvent(window, new Event('hashchange'))
-  expect(screen.getByRole('heading', { name: 'Print' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Play' })).toBeTruthy()
 })

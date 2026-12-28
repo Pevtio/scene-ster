@@ -1,7 +1,7 @@
 :root { font-family: system-ui, sans-serif; color: #f5f2fb; background: #14111b; font-synthesis: none; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-.app { max-width: 960px; margin: auto; padding: 24px 20px; }
+.app { max-width: 960px; margin: auto; padding: 24px 20px; overflow-wrap: anywhere; }
 header h1 { margin: 0 0 24px; font-size: 2rem; }
 .eyebrow { color: #cbb0ff; font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
 nav { display: flex; gap: 8px; border-bottom: 1px solid #494252; }
@@ -9,7 +9,7 @@ nav a { display: grid; place-items: center; min-height: 48px; padding: 0 20px; c
 nav a[aria-current="page"] { color: #dabfff; border-bottom: 3px solid #bd8cff; }
 main { padding: 20px 0; }
 button, input, select, textarea { font: inherit; }
-button, .button { min-height: 48px; cursor: pointer; border: 1px solid #6c5a80; border-radius: 9px; background: #30243c; color: #fff; padding: 10px 15px; }
+button, .button { min-height: 48px; max-width: 100%; overflow-wrap: anywhere; cursor: pointer; border: 1px solid #6c5a80; border-radius: 9px; background: #30243c; color: #fff; padding: 10px 15px; }
 .button { display: inline-flex; align-items: center; text-decoration: none; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 input, select, textarea { display: block; min-height: 48px; width: 100%; color: #fff; background: #1c1824; border: 1px solid #655b6e; border-radius: 7px; padding: 10px; }
@@ -20,11 +20,14 @@ label input, label select, label textarea { margin-top: 6px; }
 .panel h3 { margin-top: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .item { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px solid #494252; padding: 12px 0; }
+.item > div, fieldset { min-width: 0; }
 .item p { margin: 4px 0; }
-.check { display: flex; align-items: center; gap: 10px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .check input { width: 24px; min-height: 24px; margin: 0; }
 [role="alert"], .notice { color: #ffd2ad; }
 button[aria-pressed="true"] { background: #624478; }
+summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; }
+details > .row { margin-bottom: 12px; }
 .camera { display: block; width: min(100%, 560px); max-height: 60vh; background: #000; margin: 16px 0; border-radius: 12px; }
 .player { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border: 0; margin-bottom: 12px; }
 .bandcamp-player { display: block; width: min(100%, 350px); height: 470px; border: 0; margin-bottom: 12px; }

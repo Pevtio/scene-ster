@@ -61,6 +61,6 @@ export default function Play({ song, setSong }: { song: ParsedSongUrl | null; se
     {message && <p role="status">{message}</p>}
     {wakeMessage && <p role="status">{wakeMessage}</p>}
     {playerStarted && <Player ref={player} song={song} />}
-    {scanning ? <button onClick={() => setScanning(false)}>Stop camera</button> : <button onClick={scan}>{song ? 'Scan next card' : 'Scan card'}</button>}
+    {scanning ? <button className="secondary" onClick={() => setScanning(false)}>Stop camera</button> : <button onClick={scan}>{song ? 'Scan next card' : 'Scan card'}</button>}
   </>
 }

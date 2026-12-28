@@ -41,7 +41,7 @@ export default function Print({ songs, valid }: { songs: Song[]; valid: boolean 
         <label>Back vertical offset (mm; positive moves up)<input type="number" step="0.1" min="-28.5" max="28.5" value={offsetY} onChange={event => setOffsetY(event.target.value)} /></label>
       </div>
       <p>Print on A4, double-sided, {flip === 'long' ? 'long edge' : 'short edge'}, at 100% / actual size. Print the alignment test first and adjust the back offsets if needed.</p>
-      <button disabled={busy} onClick={() => void download(true)}>Download one-sheet alignment test</button>
+      <button className="secondary" disabled={busy} onClick={() => void download(true)}>Download one-sheet alignment test</button>
     </details>
     {error && <p role="alert">{error}</p>}
   </section>

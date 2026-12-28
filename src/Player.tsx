@@ -161,7 +161,7 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
     {youtubeId && notice === youtubeId && <p role="status">Tap play</p>}
     {loadError && <p role="alert">{loadError}</p>}
     {youtubeId && error === youtubeId && <p role="alert">YouTube could not play this video. Use the YouTube link instead.</p>}
-    {song && <a className="button" href={song.canonicalUrl} target="_blank" rel="noopener noreferrer">Open in {song.source === 'spotify' ? 'Spotify' : song.source === 'youtube' ? 'YouTube' : 'Bandcamp'}</a>}
+    {song && <a className="button secondary" href={song.canonicalUrl} target="_blank" rel="noopener noreferrer">Open in {song.source === 'spotify' ? 'Spotify' : song.source === 'youtube' ? 'YouTube' : 'Bandcamp'}</a>}
   </section>
 })
 

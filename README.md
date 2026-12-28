@@ -25,6 +25,7 @@ short-edge flip in the app and printer dialog. Download the one-sheet alignment
 test first; adjust horizontal and vertical back offsets if needed. Pages
 alternate fronts and backs, with 12 cards per sheet. Text uses bundled Noto Sans;
 unsupported or overly long text is reported rather than silently clipped.
+The website's arcade font is bundled separately; it does not change the PDF font.
 
 ## Scan and play
 

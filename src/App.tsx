@@ -43,6 +43,18 @@ export default function App() {
       {storageError && <p role="alert">{storageError}</p>}
       <div hidden={screen !== 'Cards'}><h2>Cards</h2><CardsScreen /></div>
       {screen === 'Scan' && <><h2>Scan</h2><Play song={playing} setSong={setPlaying} /></>}
+      <section className="guide" aria-label="Quick guide">
+        <ol>
+          <li>Get template</li>
+          <li>List songs</li>
+          <li>Fill data</li>
+          <li>Import</li>
+          <li>Print cards</li>
+          <li>Scan</li>
+          <li>Phone down</li>
+          <li>Guess timeline</li>
+        </ol>
+      </section>
       <details><summary>How to play</summary><p>One person is the game master and does not play. They scan each card and keep the screen hidden. The other players place the song in their timeline by release year, then turn the card over to check.</p></details>
     </main>
   </div>

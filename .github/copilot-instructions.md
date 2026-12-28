@@ -34,4 +34,8 @@ hides the screen. Players place songs by year and turn cards over to check.
 - Keep wake lock during scanning or playback where supported; release on exit.
 - GitHub Pages requires HTTPS for camera access. The app is a normal online
   website, not a PWA. Maintain 360 px phone usability and 48 px touch targets.
+- Use bundled Press Start 2P (Latin and Latin-ext) for headings, buttons and
+  countdown, and a readable system font for long text and errors. Keep the Noto
+  Sans PDF font. Use yellow arcade-style primary buttons and outlined secondary
+  buttons; retain the dark background and respect reduced motion.
 - Add tests and run tests, lint and build for changes. Do not lose unrelated data.

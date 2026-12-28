@@ -1,0 +1,9 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// https://vite.dev/config/
+export default defineConfig({
+  base: process.env.GITHUB_ACTIONS ? '/scene-ster/' : '/',
+  plugins: [react(), VitePWA({ registerType: 'autoUpdate', manifest: false })],
+})

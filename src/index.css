@@ -29,5 +29,4 @@ button[aria-pressed="true"] { background: #624478; }
 summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; }
 details > .row { margin-bottom: 12px; }
 .camera { display: block; width: min(100%, 560px); max-height: 60vh; background: #000; margin: 16px 0; border-radius: 12px; }
-.player { display: block; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border: 0; margin-bottom: 12px; }
-.bandcamp-player { display: block; width: min(100%, 350px); height: 470px; border: 0; margin-bottom: 12px; }
+.player { display: block; width: 100%; max-width: 640px; height: auto; min-height: 200px; aspect-ratio: 16 / 9; border: 0; margin-bottom: 12px; }

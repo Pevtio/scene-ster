@@ -19,7 +19,7 @@ function pageContent(pdf: PDFDocument, page: number): string {
 }
 
 describe('print layout', () => {
-  const songs = [...alignmentSongs(), { ...alignmentSongs()[0], id: 'last' }]
+  const songs = [...alignmentSongs(), { ...alignmentSongs()[0], title: 'last' }]
 
   it('orders sheet fronts and backs and mirrors columns including a partial last sheet', () => {
     const pages = planCards(songs, 'long')
@@ -28,8 +28,8 @@ describe('print layout', () => {
     ])
     expect(pages[0].cards[0]).toMatchObject({ column: 0, row: 0, rotate: false })
     expect(pages[1].cards[0]).toMatchObject({ column: 2, row: 0, rotate: false })
-    expect(pages[2].cards[0]).toMatchObject({ song: { id: 'last' }, column: 0, row: 0 })
-    expect(pages[3].cards[0]).toMatchObject({ song: { id: 'last' }, column: 2, row: 0 })
+    expect(pages[2].cards[0]).toMatchObject({ song: { title: 'last' }, column: 0, row: 0 })
+    expect(pages[3].cards[0]).toMatchObject({ song: { title: 'last' }, column: 2, row: 0 })
   })
 
   it('mirrors rows and rotates backs for short-edge flipping', () => {

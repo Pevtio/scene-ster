@@ -1,74 +1,33 @@
-# Project: music timeline card game (working name: SongLine)
+# scene-ster
 
-## What it is
-A mobile-first web app for a party game played with printed cards. A game master, who does
-not play, scans the QR code on a card and plays the song. Players place the card in their
-timeline by release year, then flip it to check. Use our own name, design and artwork, never
-another game's branding.
+Mobile-first music timeline game. The game master does not play, scans cards and
+hides the screen. Players place songs by year and turn cards over to check.
 
-## Stack
-- Vite, React, TypeScript (strict). A normal website, not an installable PWA;
-  no manifest, install prompts, or offline support. Keep the legacy service worker
-  removal shim until older installations can update, without removing saved games
-  or unrelated applications' caches.
-- No backend, no accounts, no API keys.
-- QR scanning: `qr-scanner`. QR creation: `qrcode`. PDF: `pdf-lib` + `@pdf-lib/fontkit`.
-- Tests: Vitest. Storage: localStorage, with JSON and CSV import/export.
-- Hosting: GitHub Pages (HTTPS is required for the camera).
+## Architecture
 
-## Data model
-Song { id, url, source: "spotify" | "youtube" | "bandcamp", artist, title, year, bandcampId?, review? }
-Game { id, name, songs: Song[], updatedAt }
-"Game" is the user-facing word. Each game owns its songs; edits never affect other games.
-Persist the active game. Migrate version 1 by copying shared songs into each game and
-placing unused songs in Unsorted. Keep the original until the user confirms migration;
-continue accepting version 1 JSON exports.
-
-## QR content
-The canonical song URL. For Bandcamp with a track ID, add the parameter bc={id}.
-A scanned card must play on a phone that has no saved games.
-
-## Allowed URLs (validate with the URL class, never substring matching)
-- https://open.spotify.com/track/{id} (also with an /intl-xx/ prefix)
-- https://www.youtube.com/watch?v={id}, https://m.youtube.com/watch?v={id}, https://youtu.be/{id}
-- https://{artist}.bandcamp.com/track/{slug}
-Strip all other parameters (keep bc, digits only). Never open or embed anything else.
-Reject music.youtube.com. Bandcamp custom domains are not supported.
-
-## Playback
-- YouTube: standard embedded player, visible and uncovered. Try to autoplay; leave its play
-  button usable. Set referrerpolicy="strict-origin-when-cross-origin" on the iframe.
-  Always offer "Open in YouTube" (some videos cannot be embedded).
-- Bandcamp: official embedded player, iframe URL built by us from the numeric track ID.
-  Never insert pasted HTML. Always offer "Open in Bandcamp"; without an ID, show only that.
-- Spotify: a real link the user taps, opening Spotify. No Spotify API, SDK or embed,
-  because Spotify's developer policy forbids games.
-
-## Metadata lookups
-- When adding or importing songs, optional browser-only lookups may use YouTube's public
-  oEmbed endpoint and MusicBrainz's public API; no API keys, backend, Spotify service,
-  or third-party proxy. YouTube responses are metadata only; never render returned HTML.
-- MusicBrainz requests must be cached and coordinated across tabs at no more than one
-  request per second, with backoff on 429/503. Browsers cannot set the required
-  identifying User-Agent; document this limitation. Allow disabling online lookups.
-- Never overwrite user-entered values. Keep auto-filled fields marked for explicit
-  confirmation through storage and backup. Before PDF generation, warn
-  about unconfirmed songs.
-
-## UX
-- Portrait phones first (360 px wide), one-handed, touch targets at least 48 px.
-- Config must also work well on a computer screen.
-- Config opens on the game list; selecting a game activates it. Keep uncommon actions
-  in menus, show filters only for games with more than 20 songs, and print the active game.
-- Dark theme on screen, black on white for print.
-- The Play screen says "Game master only: keep the screen hidden". Our own text there never
-  shows artist, title, year or URL (the embedded players may show titles).
-- Keep the screen awake while scanning or playing when supported, release the wake lock
-  on exit and reacquire it when the screen becomes visible again.
-
-## Way of working
-- One step at a time. Do not build later features early.
-- Keep files small and logic separate from UI. Add tests for data, URL and PDF logic.
-- Never lose or overwrite saved data without asking.
-- After each step, run the build and tests, then tell me how to check it on a phone.
-- Ask me if a requirement is unclear.
+- Two screens: Cards and Scan. React, TypeScript, Vite, no backend or accounts.
+- Cards downloads an ExcelJS `.xlsx` template with `url`, `artist`, `song`,
+  `year`; imports and validates each row; lists row-numbered errors; permits a
+  cards PDF only for a valid non-empty import. Data exists only in memory.
+- Validate supported URLs, non-empty artist and song, a four-digit year no later
+  than the current year, and duplicate canonical URLs. Never execute spreadsheet
+  formulas or silently ignore sheets or rows.
+- No game management, persistent song storage, JSON/CSV imports, metadata
+  lookups, Bandcamp embeds, password lock, API keys or Spotify API.
+- Delete the obsolete scene-ster game storage keys without touching other apps'
+  data. Retain the legacy service worker cleanup until old installs can update.
+- Generate A4 duplex cards using pdf-lib, fontkit and qrcode; preserve long/short
+  edge layout, offsets and alignment test.
+- Scan with qr-scanner. Preserve support for existing printed QR codes, including
+  Bandcamp links containing the legacy numeric `bc` parameter.
+- Validate URLs using `URL`, never substring matching. Support Spotify track,
+  YouTube watch and youtu.be links, and Bandcamp artist track links.
+- Create one visible YouTube IFrame API player when scanning begins, keep it
+  between scans, load videos with loadVideoById, stop before scanning again,
+  and show "Tap play" after two seconds without playback. Do not mute or cover
+  the player. Always provide Open in YouTube; Spotify and Bandcamp use links only.
+  Scan's own text must never reveal artist, song or year.
+- Keep wake lock during scanning or playback where supported; release on exit.
+- GitHub Pages requires HTTPS for camera access. The app is a normal online
+  website, not a PWA. Maintain 360 px phone usability and 48 px touch targets.
+- Add tests and run tests, lint and build for changes. Do not lose unrelated data.

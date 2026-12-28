@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import QrScanner from 'qr-scanner'
-import Player from './Player'
+import Player, { type PlayerHandle } from './Player'
 import { parseSongUrl, type ParsedSongUrl } from './songUrl'
 import { useWakeLock } from './useWakeLock'
 
@@ -14,8 +14,10 @@ function cameraError(cause: unknown): string {
 export default function Play({ song, setSong }: { song: ParsedSongUrl | null; setSong: (song: ParsedSongUrl | null) => void }) {
   const [scanning, setScanning] = useState(false)
   const [message, setMessage] = useState('')
+  const [playerStarted, setPlayerStarted] = useState(false)
   const wakeMessage = useWakeLock(scanning || !!song)
   const video = useRef<HTMLVideoElement>(null)
+  const player = useRef<PlayerHandle>(null)
 
   useEffect(() => {
     if (!scanning || !video.current) return
@@ -46,13 +48,19 @@ export default function Play({ song, setSong }: { song: ParsedSongUrl | null; se
     return () => { active = false; document.removeEventListener('visibilitychange', hidden); scanner.destroy() }
   }, [scanning, setSong])
 
-  function scan() { setSong(null); setMessage(''); setScanning(true) }
+  function scan() {
+    player.current?.stop()
+    setPlayerStarted(true)
+    setSong(null)
+    setMessage('')
+    setScanning(true)
+  }
   return <>
     <p>Game master only: keep the screen hidden.</p>
     {scanning && <video ref={video} className="camera" muted playsInline aria-label="Camera preview" />}
     {message && <p role="status">{message}</p>}
     {wakeMessage && <p role="status">{wakeMessage}</p>}
-    {song && <Player song={song} />}
+    {playerStarted && <Player ref={player} song={song} />}
     {scanning ? <button onClick={() => setScanning(false)}>Stop camera</button> : <button onClick={scan}>{song ? 'Scan next card' : 'Scan card'}</button>}
   </>
 }

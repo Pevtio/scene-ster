@@ -8,7 +8,7 @@ void removeOldOfflineSupport().catch(cause => {
   console.error('Could not remove previous offline support:', cause)
   const notice = document.createElement('p')
   notice.setAttribute('role', 'alert')
-  notice.textContent = 'Could not remove old offline files. Reload the page or clear this site’s cache; saved games are not affected.'
+  notice.textContent = 'Could not remove old offline files. Reload the page or clear this site’s cache.'
   document.body.prepend(notice)
 })
 

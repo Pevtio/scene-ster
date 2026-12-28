@@ -1,20 +1,16 @@
 import { useState } from 'react'
 import fontUrl from './assets/NotoSans-Regular.ttf?url'
 import type { Flip } from './cards'
-import type { Game } from './data'
+import type { Song } from './spreadsheet'
 
-export default function Print({ game }: { game: Game }) {
+export default function Print({ songs, valid }: { songs: Song[]; valid: boolean }) {
   const [flip, setFlip] = useState<Flip>('long')
   const [offsetX, setOffsetX] = useState('0')
   const [offsetY, setOffsetY] = useState('0')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const songs = game.songs
-  const unconfirmed = songs.filter(song => song.review?.length)
-
   async function download(test: boolean) {
-    if (!test && (!game || !songs.length)) { setError('Choose a game containing at least one song.'); return }
-    if (!test && unconfirmed.length && !window.confirm(`${unconfirmed.length} songs have unconfirmed details:\n${unconfirmed.map(song => `${song.artist} — ${song.title}`).join('\n')}\n\nMake a PDF anyway?`)) return
+    if (!test && (!valid || !songs.length)) { setError('Import a spreadsheet without errors first.'); return }
     const x = Number(offsetX)
     const y = Number(offsetY)
     if (!offsetX.trim() || !offsetY.trim() || !Number.isFinite(x) || !Number.isFinite(y)) { setError('Enter numeric offsets in millimetres.'); return }
@@ -36,8 +32,8 @@ export default function Print({ game }: { game: Game }) {
   }
 
   return <section className="panel">
-    <p>{songs.length} songs · {Math.ceil(songs.length / 12)} sheets{unconfirmed.length ? ` · ${unconfirmed.length} songs need checking` : ''}</p>
-    <button disabled={busy || !songs.length} onClick={() => void download(false)}>{busy ? 'Creating PDF…' : 'Print cards'}</button>
+    <p>{songs.length} songs · {Math.ceil(songs.length / 12)} sheets</p>
+    <button disabled={busy || !valid || !songs.length} onClick={() => void download(false)}>{busy ? 'Creating PDF…' : 'Download PDF'}</button>
     <details><summary>Print settings and alignment test</summary>
       <label>Double-sided flip<select value={flip} onChange={event => setFlip(event.target.value === 'short' ? 'short' : 'long')}><option value="long">Long edge</option><option value="short">Short edge</option></select></label>
       <div className="row">

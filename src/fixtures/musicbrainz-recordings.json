@@ -1,8 +1,0 @@
-{
-  "recordings": [
-    { "id": "later", "title": "One More Time", "score": 100, "first-release-date": "2001-03-12", "artist-credit": [{ "name": "Daft Punk" }] },
-    { "id": "wrong", "title": "One More Time", "score": 75, "first-release-date": "1950", "artist-credit": [{ "name": "Someone Else" }] },
-    { "id": "early", "title": "One More Time", "score": 98, "first-release-date": "2000-11-13", "artist-credit": [{ "name": "Daft Punk" }] },
-    { "id": "undated", "title": "One More Time", "score": 100, "artist-credit": [{ "name": "Daft Punk" }] }
-  ]
-}

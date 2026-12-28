@@ -1,7 +1,7 @@
 import fontkit from '@pdf-lib/fontkit'
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import QRCode from 'qrcode'
-import type { Song } from './data'
+import type { Song } from './spreadsheet'
 import { buildQrText } from './songUrl'
 
 export type Flip = 'long' | 'short'
@@ -123,7 +123,7 @@ function drawQr(page: PDFPage, song: Song, x: number, y: number) {
 }
 
 export async function makeCardsPdf(songs: Song[], options: CardOptions, fontBytes: Uint8Array): Promise<Uint8Array> {
-  if (!songs.length) throw new Error('Choose a game containing at least one song.')
+  if (!songs.length) throw new Error('Import at least one song.')
   if (!Number.isFinite(options.offsetX) || !Number.isFinite(options.offsetY) || Math.abs(options.offsetX) > 15 || Math.abs(options.offsetY) > 28.5) throw new Error('Back offset must keep the cards on the page: horizontal ±15 mm and vertical ±28.5 mm.')
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
@@ -154,7 +154,7 @@ export async function makeCardsPdf(songs: Song[], options: CardOptions, fontByte
 
 export function alignmentSongs(): Song[] {
   return Array.from({ length: 12 }, (_, index) => ({
-    id: `alignment-${index + 1}`, source: 'youtube', url: `https://www.youtube.com/watch?v=alignment${index + 1}`,
+    url: `https://www.youtube.com/watch?v=alignment${index + 1}`,
     artist: `Alignment card ${index + 1}`, title: `Row ${Math.floor(index / 3) + 1} column ${index % 3 + 1}`, year: 2000 + index,
   }))
 }

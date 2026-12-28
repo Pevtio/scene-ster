@@ -4,25 +4,46 @@ import { loadYouTubeApi, type YouTubePlayer } from './youtubeApi'
 
 export type PlayerHandle = { stop: () => void }
 
+type Attempt = { id: string; countdownDone: boolean; loaded: boolean; playing: boolean }
+
 const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function Player({ song }, ref) {
   const host = useRef<HTMLDivElement>(null)
   const player = useRef<YouTubePlayer | null>(null)
   const ready = useRef(false)
-  const selected = useRef<string | null>(null)
-  const playing = useRef(false)
-  const timer = useRef<number | undefined>(undefined)
+  const attempt = useRef<Attempt | null>(null)
+  const countdownTick = useRef<number | undefined>(undefined)
+  const countdownEnd = useRef<number | undefined>(undefined)
+  const playbackTimer = useRef<number | undefined>(undefined)
+  const [countdown, setCountdown] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [playerReady, setPlayerReady] = useState(false)
+  const [cancelled, setCancelled] = useState(false)
   const youtubeId = song?.source === 'youtube' ? new URL(song.canonicalUrl).searchParams.get('v') : null
 
+  function clearTimers() {
+    window.clearTimeout(countdownTick.current)
+    window.clearTimeout(countdownEnd.current)
+    window.clearTimeout(playbackTimer.current)
+  }
+
+  function loadWhenReady() {
+    const current = attempt.current
+    if (!current || !current.countdownDone || current.loaded || !ready.current || !player.current || document.hidden) return
+    current.loaded = true
+    playbackTimer.current = window.setTimeout(() => {
+      if (attempt.current === current && !current.playing) setNotice(current.id)
+    }, 2000)
+    player.current.loadVideoById(current.id)
+  }
+
   function stop() {
-    selected.current = null
-    playing.current = false
-    window.clearTimeout(timer.current)
+    attempt.current = null
+    clearTimers()
+    setCountdown(null)
     setNotice(null)
     setError(null)
+    setCancelled(false)
     if (ready.current) player.current?.stopVideo()
   }
   useImperativeHandle(ref, () => ({ stop }))
@@ -43,22 +64,24 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
             if (!active) return
             player.current = event.target
             ready.current = true
-            setPlayerReady(true)
+            loadWhenReady()
           },
           onStateChange: event => {
-            if (!active || !selected.current) return
+            const current = attempt.current
+            if (!active || !current?.loaded) return
             if (event.data === 1) {
-              playing.current = true
-              window.clearTimeout(timer.current)
+              current.playing = true
+              window.clearTimeout(playbackTimer.current)
               setNotice(null)
               setError(null)
             }
           },
           onError: () => {
-            if (!active || !selected.current) return
-            window.clearTimeout(timer.current)
+            const current = attempt.current
+            if (!active || !current?.loaded) return
+            window.clearTimeout(playbackTimer.current)
             setNotice(null)
-            setError(selected.current)
+            setError(current.id)
           },
         },
       })
@@ -75,7 +98,8 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
     return () => {
       active = false
       ready.current = false
-      window.clearTimeout(timer.current)
+      attempt.current = null
+      clearTimers()
       instance?.destroy()
       player.current = null
       container.replaceChildren()
@@ -83,22 +107,46 @@ const Player = forwardRef<PlayerHandle, { song: ParsedSongUrl | null }>(function
   }, [])
 
   useEffect(() => {
-    selected.current = youtubeId
-    playing.current = false
-    window.clearTimeout(timer.current)
     if (!youtubeId) return
-    timer.current = window.setTimeout(() => {
-      if (selected.current === youtubeId && !playing.current) setNotice(youtubeId)
+    const current: Attempt = { id: youtubeId, countdownDone: false, loaded: false, playing: false }
+    attempt.current = current
+    if (document.hidden) {
+      attempt.current = null
+      return
+    }
+    countdownTick.current = window.setTimeout(() => {
+      if (attempt.current === current) setCountdown(1)
+    }, 1000)
+    countdownEnd.current = window.setTimeout(() => {
+      if (attempt.current !== current || document.hidden) return
+      current.countdownDone = true
+      setCountdown(0)
+      loadWhenReady()
     }, 2000)
-    return () => window.clearTimeout(timer.current)
+    return () => {
+      if (attempt.current === current) attempt.current = null
+      clearTimers()
+    }
   }, [youtubeId])
 
   useEffect(() => {
-    if (playerReady && youtubeId && selected.current === youtubeId) player.current?.loadVideoById(youtubeId)
-  }, [playerReady, youtubeId])
+    function visibility() {
+      if (!document.hidden) return
+      clearTimers()
+      if (attempt.current && !attempt.current.loaded) {
+        attempt.current = null
+        setCountdown(null)
+        setCancelled(true)
+      }
+    }
+    document.addEventListener('visibilitychange', visibility)
+    return () => document.removeEventListener('visibilitychange', visibility)
+  }, [])
 
   return <section className="panel" aria-label="Player">
     <div ref={host} />
+    {youtubeId && !cancelled && countdown !== 0 && <p role="status">Put the phone face down: {countdown ?? 2}</p>}
+    {cancelled && <p role="status">Playback cancelled because the app was hidden. Scan the card again.</p>}
     {youtubeId && notice === youtubeId && <p role="status">Tap play</p>}
     {loadError && <p role="alert">{loadError}</p>}
     {youtubeId && error === youtubeId && <p role="alert">YouTube could not play this video. Use the YouTube link instead.</p>}

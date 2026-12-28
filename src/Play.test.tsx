@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import App from './App'
 import Play from './Play'
 import type { ParsedSongUrl } from './songUrl'
 import type { YouTubeApi, YouTubePlayer } from './youtubeApi'
@@ -71,22 +72,37 @@ beforeEach(() => {
   youtube.events = null
   youtube.player = null
 })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  window.location.hash = ''
+})
 
 it('creates one visible player, loads videos and stops before the next scan', async () => {
   await start()
+  vi.useFakeTimers()
   const iframe = screen.getByTitle('YouTube player')
   expect(iframe.getAttribute('allow')).toContain('autoplay')
-  camera.decode({ data: 'not a song' })
-  expect(await screen.findByText(/not a supported song/i)).toBeTruthy()
+  act(() => camera.decode({ data: 'not a song' }))
+  expect(screen.getByText(/not a supported song/i)).toBeTruthy()
   act(() => camera.decode({ data: 'https://youtu.be/example' }))
-  await waitFor(() => expect(youtube.loadVideo).toHaveBeenCalledWith('example'))
+  expect(screen.getByText('Put the phone face down: 2')).toBeTruthy()
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  act(() => vi.advanceTimersByTime(1000))
+  expect(screen.getByText('Put the phone face down: 1')).toBeTruthy()
+  act(() => vi.advanceTimersByTime(999))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  act(() => vi.advanceTimersByTime(1))
+  expect(youtube.loadVideo).toHaveBeenCalledWith('example')
+  expect(screen.queryByText(/Put the phone face down/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Open in YouTube' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Scan next card' }))
   expect(youtube.stop).toHaveBeenCalledTimes(1)
   expect(screen.getByTitle('YouTube player')).toBe(iframe)
   act(() => camera.decode({ data: 'https://youtu.be/second' }))
-  await waitFor(() => expect(youtube.loadVideo).toHaveBeenCalledWith('second'))
+  act(() => vi.advanceTimersByTime(2000))
+  expect(youtube.loadVideo).toHaveBeenCalledWith('second')
   expect(youtube.created).toHaveBeenCalledTimes(1)
   expect(youtube.destroy).not.toHaveBeenCalled()
 })
@@ -95,6 +111,7 @@ it('prompts after two seconds without playback and removes the prompt when playi
   await start()
   vi.useFakeTimers()
   act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(2000))
   act(() => vi.advanceTimersByTime(1999))
   expect(screen.queryByText('Tap play')).toBeNull()
   act(() => vi.advanceTimersByTime(1))
@@ -103,6 +120,7 @@ it('prompts after two seconds without playback and removes the prompt when playi
   expect(screen.queryByText('Tap play')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Scan next card' }))
   act(() => camera.decode({ data: 'https://youtu.be/second' }))
+  act(() => vi.advanceTimersByTime(2000))
   act(() => youtube.events!.onStateChange({ data: 1 }))
   act(() => vi.advanceTimersByTime(2000))
   expect(screen.queryByText('Tap play')).toBeNull()
@@ -112,22 +130,30 @@ it('loads the latest scanned video after the player becomes ready', async () => 
   render(<Harness />)
   fireEvent.click(screen.getByRole('button', { name: 'Scan card' }))
   await waitFor(() => expect(youtube.created).toHaveBeenCalledTimes(1))
+  vi.useFakeTimers()
   act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(2000))
   expect(youtube.loadVideo).not.toHaveBeenCalled()
   act(() => youtube.events!.onReady({ target: youtube.player! }))
-  await waitFor(() => expect(youtube.loadVideo).toHaveBeenCalledWith('example'))
+  expect(youtube.loadVideo).toHaveBeenCalledWith('example')
+  act(() => vi.advanceTimersByTime(1999))
+  expect(screen.queryByText('Tap play')).toBeNull()
+  act(() => vi.advanceTimersByTime(1))
+  expect(screen.getByText('Tap play')).toBeTruthy()
 })
 
 it('does not load a previous video if scanning restarts before readiness', async () => {
   render(<Harness />)
   fireEvent.click(screen.getByRole('button', { name: 'Scan card' }))
   await waitFor(() => expect(youtube.created).toHaveBeenCalledTimes(1))
+  vi.useFakeTimers()
   act(() => camera.decode({ data: 'https://youtu.be/example' }))
   fireEvent.click(screen.getByRole('button', { name: 'Scan next card' }))
   act(() => youtube.events!.onReady({ target: youtube.player! }))
   expect(youtube.loadVideo).not.toHaveBeenCalled()
   act(() => camera.decode({ data: 'https://youtu.be/second' }))
-  await waitFor(() => expect(youtube.loadVideo).toHaveBeenCalledWith('second'))
+  act(() => vi.advanceTimersByTime(2000))
+  expect(youtube.loadVideo).toHaveBeenCalledWith('second')
 })
 
 it('uses links for Spotify and legacy Bandcamp cards without loading either into YouTube', async () => {
@@ -165,10 +191,91 @@ it.each([
 
 it('shows player errors and keeps the YouTube fallback link', async () => {
   await start()
+  vi.useFakeTimers()
   act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(2000))
   act(() => youtube.events!.onError({ data: 101 }))
-  expect(await screen.findByText(/could not play this video/i)).toBeTruthy()
+  expect(screen.getByText(/could not play this video/i)).toBeTruthy()
+  act(() => vi.advanceTimersByTime(2000))
+  expect(screen.queryByText('Tap play')).toBeNull()
   expect(screen.getByRole('link', { name: 'Open in YouTube' })).toBeTruthy()
+})
+
+it('cancels the countdown when scanning the next card or leaving the screen', async () => {
+  await start()
+  vi.useFakeTimers()
+  act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(1000))
+  fireEvent.click(screen.getByRole('button', { name: 'Scan next card' }))
+  act(() => vi.advanceTimersByTime(3000))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  act(() => camera.decode({ data: 'https://youtu.be/second' }))
+  cleanup()
+  act(() => vi.advanceTimersByTime(5000))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+})
+
+it('cancels pending playback when switching from Scan to Cards', async () => {
+  window.location.hash = '#scan'
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Scan card' }))
+  await waitFor(() => expect(youtube.created).toHaveBeenCalledTimes(1))
+  act(() => youtube.events!.onReady({ target: youtube.player! }))
+  vi.useFakeTimers()
+  act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(1000))
+  window.location.hash = '#cards'
+  fireEvent(window, new Event('hashchange'))
+  act(() => vi.advanceTimersByTime(5000))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  expect(youtube.destroy).toHaveBeenCalled()
+  expect(screen.getByRole('heading', { name: 'Cards' })).toBeTruthy()
+})
+
+it('cancels the countdown when hidden and does not restart when visible', async () => {
+  await start()
+  vi.useFakeTimers()
+  act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(1000))
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.getByText(/Playback cancelled because the app was hidden/)).toBeTruthy()
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  fireEvent(document, new Event('visibilitychange'))
+  act(() => vi.advanceTimersByTime(5000))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  expect(screen.queryByText('Tap play')).toBeNull()
+})
+
+it('cancels the pending tap-play timer when hidden after loading', async () => {
+  await start()
+  vi.useFakeTimers()
+  act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(2000))
+  expect(youtube.loadVideo).toHaveBeenCalledWith('example')
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+  fireEvent(document, new Event('visibilitychange'))
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  fireEvent(document, new Event('visibilitychange'))
+  act(() => vi.advanceTimersByTime(5000))
+  expect(screen.queryByText('Tap play')).toBeNull()
+})
+
+it('cancels the delayed load when hidden while waiting for the API', async () => {
+  render(<Harness />)
+  fireEvent.click(screen.getByRole('button', { name: 'Scan card' }))
+  await waitFor(() => expect(youtube.created).toHaveBeenCalledTimes(1))
+  vi.useFakeTimers()
+  act(() => camera.decode({ data: 'https://youtu.be/example' }))
+  act(() => vi.advanceTimersByTime(2000))
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+  fireEvent(document, new Event('visibilitychange'))
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  fireEvent(document, new Event('visibilitychange'))
+  act(() => youtube.events!.onReady({ target: youtube.player! }))
+  act(() => vi.advanceTimersByTime(3000))
+  expect(youtube.loadVideo).not.toHaveBeenCalled()
+  expect(screen.getByText(/Playback cancelled because the app was hidden/)).toBeTruthy()
 })
 
 it('reports when the player API fails to load', async () => {

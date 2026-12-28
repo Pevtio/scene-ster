@@ -11,7 +11,8 @@ camera access. Check both screens at 360 px width for clipping and touch targets
   Verify both flip settings and back offsets. Print actual cards and check the backs.
 - Scan previously printed YouTube, Spotify, and Bandcamp cards, including a
   Bandcamp card with a legacy track ID. Spotify and Bandcamp must be links only.
-  Verify YouTube autoplay, the "Tap play" prompt after two seconds if blocked,
+  Verify the face-down countdown lasts two seconds before YouTube loads and that
+  hiding the app or scanning again cancels it. Verify autoplay, the "Tap play" prompt after two seconds if blocked,
   manual play and its external fallback. Scan multiple YouTube cards and verify
   the same player remains visible and stops when Scan next card is tapped.
 - Scan an unsupported QR, deny camera permission, background and return, and

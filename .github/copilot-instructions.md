@@ -23,8 +23,10 @@ hides the screen. Players place songs by year and turn cards over to check.
 - Validate URLs using `URL`, never substring matching. Support Spotify track,
   YouTube watch and youtu.be links, and Bandcamp artist track links.
 - Create one visible YouTube IFrame API player when scanning begins, keep it
-  between scans, load videos with loadVideoById, stop before scanning again,
-  and show "Tap play" after two seconds without playback. Do not mute or cover
+  between scans, and show a two-second face-down countdown before calling
+  loadVideoById (never cue or load earlier). Cancel pending timers on scan,
+  screen change or hiding. Stop before scanning again and show "Tap play" after
+  two seconds without playback following loading. Do not mute or cover
   the player. Always provide Open in YouTube; Spotify and Bandcamp use links only.
   Scan's own text must never reveal artist, song or year.
 - Keep wake lock during scanning or playback where supported; release on exit.
